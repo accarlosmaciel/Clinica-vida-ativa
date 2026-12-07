@@ -13,7 +13,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "node --test dist/**/*.test.js"
+    "test": "tsx --test src/queueEngine.test.ts"
   },
   "devDependencies": {
     "typescript": "^5.8.2"

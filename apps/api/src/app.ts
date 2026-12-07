@@ -269,14 +269,14 @@ export function createAppServer(db: Database) {
 
   app.post('/api/tickets/:id/recall', requireAuth, requireRole('ADMIN', 'FISIOTERAPEUTA'), async (req, res) => {
     const roomId = typeof req.body?.roomId === 'string' ? req.body.roomId : undefined;
-    const ticket = await recallTicket(db, actorFromReq(req), { ticketId: req.params.id, roomId });
+    const ticket = await recallTicket(db, actorFromReq(req), { ticketId: String(req.params.id), roomId });
     const snapshot = await broadcastSnapshot({ ticket, isRecall: true });
     res.json({ ticket, snapshot });
   });
 
   app.post('/api/tickets/:id/start', requireAuth, requireRole('ADMIN', 'FISIOTERAPEUTA'), async (req, res) => {
     const ticket = await transitionTicketStatus(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       targetStatus: 'EM_ATENDIMENTO',
     });
     const snapshot = await broadcastSnapshot();
@@ -285,7 +285,7 @@ export function createAppServer(db: Database) {
 
   app.post('/api/tickets/:id/finish', requireAuth, requireRole('ADMIN', 'FISIOTERAPEUTA'), async (req, res) => {
     const ticket = await transitionTicketStatus(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       targetStatus: 'FINALIZADO',
     });
     const snapshot = await broadcastSnapshot();
@@ -295,7 +295,7 @@ export function createAppServer(db: Database) {
   app.post('/api/tickets/:id/absent', requireAuth, requireRole('ADMIN', 'FISIOTERAPEUTA', 'RECEPCAO'), async (req, res) => {
     const details = typeof req.body?.details === 'string' ? req.body.details : 'Paciente ausente ao chamado';
     const ticket = await transitionTicketStatus(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       targetStatus: 'AUSENTE',
       details,
     });
@@ -305,7 +305,7 @@ export function createAppServer(db: Database) {
 
   app.post('/api/tickets/:id/reactivate', requireAuth, requireRole('ADMIN', 'RECEPCAO'), async (req, res) => {
     const ticket = await transitionTicketStatus(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       targetStatus: 'AGUARDANDO',
       details: 'Reativado na fila pela recepção',
     });
@@ -315,7 +315,7 @@ export function createAppServer(db: Database) {
 
   app.post('/api/tickets/:id/cancel', requireAuth, requireRole('ADMIN', 'RECEPCAO'), async (req, res) => {
     const ticket = await transitionTicketStatus(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       targetStatus: 'CANCELADO',
       details: 'Cancelado pela recepção',
     });
@@ -331,7 +331,7 @@ export function createAppServer(db: Database) {
       return;
     }
     const ticket = await reorderWaitingTicket(db, actorFromReq(req), {
-      ticketId: req.params.id,
+      ticketId: String(req.params.id),
       direction: parsed.data.direction,
     });
     const snapshot = await broadcastSnapshot();

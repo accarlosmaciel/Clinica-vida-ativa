@@ -1,0 +1,18 @@
+{
+  "name": "Clínica Vida Ativa — Gestão de Filas",
+  "short_name": "Vida Ativa",
+  "description": "Sistema de gestão de filas, senhas e atendimentos para clínica de fisioterapia",
+  "theme_color": "#0f766e",
+  "background_color": "#f8fafc",
+  "display": "standalone",
+  "orientation": "any",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
