@@ -249,15 +249,15 @@ export const ReceptionPanel: React.FC = () => {
           <PanelHeader
             icon={<TicketPlus className="w-5 h-5" />}
             title="Emitir Nova Senha"
-            subtitle="Check-in rápido ou paciente cadastrado"
+            subtitle="Check-in e cadastro"
             right={
               <button
                 type="button"
                 onClick={() => setShowNewPatient((v) => !v)}
-                className="min-h-[40px] flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition cursor-pointer"
+                className="min-h-[40px] whitespace-nowrap shrink-0 flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition cursor-pointer"
               >
-                <UserPlus className="w-4 h-4" />
-                {showNewPatient ? 'Fechar Cadastro' : 'Novo Paciente'}
+                <UserPlus className="w-4 h-4 shrink-0" />
+                {showNewPatient ? 'Fechar' : 'Novo Paciente'}
               </button>
             }
           />
