@@ -5,9 +5,12 @@ import {
   ArrowUp,
   ArrowUpToLine,
   CalendarClock,
+  Clock,
+  FileText,
   HeartHandshake,
   Hourglass,
   ListChecks,
+  Repeat,
   RotateCcw,
   Search,
   Ticket as TicketIcon,
@@ -24,7 +27,7 @@ import {
 } from '@vida-ativa/shared';
 import { useClinic } from '../context/ClinicContext';
 import { PRIORITY_LABELS, priorityBadgeClass } from '../lib/formatters';
-import { EmptyState, PanelHeader, StatCard, TicketCard } from './ui';
+import { EmptyState, StatCard, TicketCard } from './ui';
 
 export const ReceptionPanel: React.FC = () => {
   const {
@@ -242,27 +245,33 @@ export const ReceptionPanel: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         {/* Left: Fast Patient Registration & Ticket Emission */}
         <section
-          className={`lg:col-span-5 space-y-4 ${
+          className={`lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4 ${
             mobileSection === 'EMIT' ? 'block' : 'hidden lg:block'
           }`}
         >
-          <PanelHeader
-            icon={<TicketPlus className="w-5 h-5" />}
-            title="Emitir Nova Senha"
-            subtitle="Check-in e cadastro"
-            right={
-              <button
-                type="button"
-                onClick={() => setShowNewPatient((v) => !v)}
-                className="min-h-[40px] whitespace-nowrap shrink-0 flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition cursor-pointer"
-              >
-                <UserPlus className="w-4 h-4 shrink-0" />
-                {showNewPatient ? 'Fechar' : 'Novo Paciente'}
-              </button>
-            }
-          />
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                <TicketPlus className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
+                  Emitir Nova Senha
+                </h2>
+                <p className="text-xs text-slate-500">Check-in e cadastro rápido</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNewPatient((v) => !v)}
+              className="min-h-[40px] whitespace-nowrap shrink-0 flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-teal-50 text-teal-700 hover:bg-teal-100 transition cursor-pointer"
+            >
+              <UserPlus className="w-4 h-4 shrink-0" />
+              {showNewPatient ? 'Fechar' : 'Novo Paciente'}
+            </button>
+          </div>
 
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4">
+          <div className="space-y-4">
             {showNewPatient && (
               <form
                 onSubmit={handleCreatePatient}
@@ -489,13 +498,16 @@ export const ReceptionPanel: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">Observações (opcional)</label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ex: Trazer exame de ressonância, sala térrea..."
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-                />
+                <div className="relative">
+                  <FileText className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Ex: Trazer exame de ressonância, sala térrea..."
+                    className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-base sm:text-sm"
+                  />
+                </div>
               </div>
 
               <button
@@ -555,7 +567,8 @@ export const ReceptionPanel: React.FC = () => {
                 Ausentes ({absentTickets.length})
               </button>
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">
+              <Repeat className="w-3.5 h-3.5 text-teal-600" />
               Rodízio anti-espera: {snapshot.settings.consecutivePriorityCalls}/
               {snapshot.settings.priorityQuotaBeforeNormal}
             </div>
