@@ -13,8 +13,10 @@ import {
   Repeat,
   RotateCcw,
   Search,
+  Stethoscope,
   Ticket as TicketIcon,
   TicketPlus,
+  User,
   UserPlus,
   UserX,
   XCircle,
@@ -407,14 +409,17 @@ export const ReceptionPanel: React.FC = () => {
                     </button>
                   )}
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={patientName}
-                  onChange={(e) => setPatientName(e.target.value)}
-                  placeholder="Digite ou selecione na busca acima"
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    required
+                    value={patientName}
+                    onChange={(e) => setPatientName(e.target.value)}
+                    placeholder="Digite ou selecione na busca acima"
+                    className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
               </div>
 
               <div>
@@ -469,12 +474,15 @@ export const ReceptionPanel: React.FC = () => {
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Horário Agendado (prioridade próxima ao horário)
                   </label>
-                  <input
-                    type="time"
-                    value={scheduledTime}
-                    onChange={(e) => setScheduledTime(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-                  />
+                  <div className="relative">
+                    <Clock className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                    <input
+                      type="time"
+                      value={scheduledTime}
+                      onChange={(e) => setScheduledTime(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-base sm:text-sm"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -482,18 +490,21 @@ export const ReceptionPanel: React.FC = () => {
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   Fisioterapeuta (Fila Híbrida — opcional)
                 </label>
-                <select
-                  value={assignedPhysioId}
-                  onChange={(e) => setAssignedPhysioId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-base sm:text-sm"
-                >
-                  <option value="">Fila Geral (Qualquer fisioterapeuta disponível)</option>
-                  {snapshot.physios.map((ph) => (
-                    <option key={ph.id} value={ph.id}>
-                      {ph.name} {ph.specialty ? `(${ph.specialty})` : ''}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <Stethoscope className="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                  <select
+                    value={assignedPhysioId}
+                    onChange={(e) => setAssignedPhysioId(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-base sm:text-sm bg-white"
+                  >
+                    <option value="">Fila Geral (Qualquer fisioterapeuta disponível)</option>
+                    {snapshot.physios.map((ph) => (
+                      <option key={ph.id} value={ph.id}>
+                        {ph.name} {ph.specialty ? `(${ph.specialty})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div>
