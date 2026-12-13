@@ -112,14 +112,14 @@ const AppShell: React.FC = () => {
             {/* Offline / Sync Status Pill */}
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border ${
-                isOnline && wsConnected
+                isOnline
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                   : 'bg-amber-50 text-amber-800 border-amber-300'
               }`}
             >
-              {isOnline && wsConnected ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
+              {isOnline ? <Wifi className="w-3.5 h-3.5" /> : <WifiOff className="w-3.5 h-3.5" />}
               <span className="hidden md:inline">
-                {isOnline && wsConnected ? 'Online' : 'Offline'}
+                {isOnline ? (wsConnected ? 'Online' : 'Online (Sync)') : 'Offline'}
               </span>
               {pendingOutbox.length > 0 && (
                 <button

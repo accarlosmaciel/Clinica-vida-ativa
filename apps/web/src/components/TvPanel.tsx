@@ -265,10 +265,12 @@ export const TvPanel: React.FC<TvPanelProps> = ({ onExitTvMode }) => {
       {/* Footer Status */}
       <footer className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-900">
         <div className="flex items-center gap-2">
-          {isOnline && wsConnected ? (
+          {isOnline ? (
             <>
               <Wifi className="w-4 h-4 text-emerald-400" />
-              <span className="text-emerald-300">Conectado em tempo real</span>
+              <span className="text-emerald-300">
+                {wsConnected ? 'Conectado em tempo real' : 'Conectado (atualização automática)'}
+              </span>
             </>
           ) : (
             <>

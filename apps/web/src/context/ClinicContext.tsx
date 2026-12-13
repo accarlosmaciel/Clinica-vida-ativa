@@ -121,6 +121,8 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
 
   const callSeqRef = useRef(0);
+  const seenCallsRef = useRef<Map<string, number>>(new Map());
+  const initializedCallsRef = useRef(false);
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   const tokenRef = useRef(token);
@@ -138,10 +140,45 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }, 5500);
   }, []);
 
-  const persistSnapshot = useCallback((next: QueueSnapshot) => {
-    setSnapshot(next);
-    void offlineDb.setSnapshot(next);
+  const emitCalledIfNew = useCallback((ticket: Ticket, isRecall: boolean) => {
+    const prevCount = seenCallsRef.current.get(ticket.id) ?? 0;
+    if (ticket.callCount > prevCount) {
+      seenCallsRef.current.set(ticket.id, ticket.callCount);
+      callSeqRef.current += 1;
+      setLastCalledEvent({
+        ticket,
+        isRecall,
+        seq: callSeqRef.current,
+      });
+    }
   }, []);
+
+  const persistSnapshot = useCallback(
+    (next: QueueSnapshot) => {
+      if (!initializedCallsRef.current) {
+        for (const t of next.tickets) {
+          if (t.callCount > 0) {
+            seenCallsRef.current.set(t.id, t.callCount);
+          }
+        }
+        initializedCallsRef.current = true;
+      } else {
+        const callingTickets = next.tickets
+          .filter((t) => t.status === 'CHAMANDO' && t.callCount > 0)
+          .sort((a, b) => Date.parse(b.calledAt || b.updatedAt) - Date.parse(a.calledAt || a.updatedAt));
+        for (const t of callingTickets) {
+          const prev = seenCallsRef.current.get(t.id) ?? 0;
+          if (t.callCount > prev) {
+            emitCalledIfNew(t, t.callCount > 1);
+            break;
+          }
+        }
+      }
+      setSnapshot(next);
+      void offlineDb.setSnapshot(next);
+    },
+    [emitCalledIfNew]
+  );
 
   const apiFetch = useCallback(async <T,>(path: string, init?: RequestInit): Promise<T> => {
     const headers = new Headers(init?.headers);
@@ -261,20 +298,28 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [refreshSnapshot, syncNow]);
 
-  // WebSocket live subscription
+  // WebSocket live subscription with HTTP polling fallback (for serverless/Vercel)
   useEffect(() => {
     let ws: WebSocket | null = null;
     let reconnectTimer: number | null = null;
     let pingTimer: number | null = null;
+    let pollTimer: number | null = null;
+    let everConnectedWs = false;
     let disposed = false;
 
     function connect() {
       if (disposed) return;
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsUrl = `${proto}//${window.location.host}/ws`;
-      ws = new WebSocket(wsUrl);
+      try {
+        ws = new WebSocket(wsUrl);
+      } catch {
+        setWsConnected(false);
+        return;
+      }
 
       ws.onopen = () => {
+        everConnectedWs = true;
         setWsConnected(true);
         setIsOnline(true);
         void syncNow();
@@ -291,12 +336,7 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (msg.type === 'snapshot' || msg.type === 'queue:updated') {
             persistSnapshot(msg.payload);
           } else if (msg.type === 'ticket:called') {
-            callSeqRef.current += 1;
-            setLastCalledEvent({
-              ticket: msg.payload.ticket,
-              isRecall: msg.payload.isRecall,
-              seq: callSeqRef.current,
-            });
+            emitCalledIfNew(msg.payload.ticket, msg.payload.isRecall);
           } else if (msg.type === 'settings:updated') {
             persistSnapshot({ ...snapshotRef.current, settings: msg.payload });
           }
@@ -309,7 +349,8 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setWsConnected(false);
         if (pingTimer) clearInterval(pingTimer);
         if (!disposed) {
-          reconnectTimer = window.setTimeout(connect, 3000);
+          const retryMs = everConnectedWs ? 3000 : 20000;
+          reconnectTimer = window.setTimeout(connect, retryMs);
         }
       };
 
@@ -321,13 +362,21 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     connect();
     void refreshSnapshot();
 
+    pollTimer = window.setInterval(() => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        void refreshSnapshot();
+        void syncNow();
+      }
+    }, 4000);
+
     return () => {
       disposed = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pingTimer) clearInterval(pingTimer);
+      if (pollTimer) clearInterval(pollTimer);
       ws?.close();
     };
-  }, [persistSnapshot, refreshSnapshot, syncNow]);
+  }, [emitCalledIfNew, persistSnapshot, refreshSnapshot, syncNow]);
 
   const login = useCallback(
     async (email: string, password: string) => {

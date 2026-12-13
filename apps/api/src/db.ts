@@ -72,7 +72,8 @@ export async function createDatabase(options?: {
   if (options?.inMemory) {
     pglite = new PGlite();
   } else {
-    const dir = path.resolve(options?.pgliteDir ?? process.env.PGLITE_DATA_DIR ?? '.pglite-data');
+    const defaultDir = process.env.VERCEL ? '/tmp/.pglite-data' : '.pglite-data';
+    const dir = path.resolve(options?.pgliteDir ?? process.env.PGLITE_DATA_DIR ?? defaultDir);
     fs.mkdirSync(dir, { recursive: true });
     pglite = new PGlite(dir);
   }

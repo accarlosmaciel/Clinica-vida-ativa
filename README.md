@@ -42,3 +42,13 @@ npm run dev
 ```bash
 docker compose up -d --build
 ```
+
+## Deploy na Vercel (Front-end + API Serverless)
+
+O projeto já inclui `vercel.json` e `api/index.ts` para rodar o front-end estático (`apps/web/dist`) junto da API Express como Serverless Function (`/api/*`).
+
+1. Conecte o repositório na Vercel (`https://github.com/accarlosmaciel/Clinica-vida-ativa`).
+2. Configure as variáveis de ambiente no painel da Vercel:
+   - `DATABASE_URL`: string de conexão PostgreSQL (ex.: Neon, Supabase ou Vercel Postgres) — recomendado para persistência em produção.
+   - `JWT_SECRET`: chave secreta forte para assinatura dos tokens JWT.
+3. Faça o deploy (o `vercel.json` executa `npm run build` automaticamente e habilita o fallback de atualização por polling HTTP quando WebSockets persistentes não estiverem disponíveis no ambiente serverless).
