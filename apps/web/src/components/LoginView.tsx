@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Activity,
   BarChart3,
   ClipboardList,
   Lock,
@@ -10,6 +9,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { useClinic } from '../context/ClinicContext';
+import { ClinicLogo } from './ui';
 
 interface LoginViewProps {
   onOpenTvMode: () => void;
@@ -67,9 +67,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onOpenTvMode }) => {
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-teal-100">
         <div className="bg-teal-700 px-5 sm:px-6 py-5 sm:py-6 text-white">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-              <Activity className="w-6 h-6 text-teal-100" />
-            </div>
+            <ClinicLogo size="lg" title={snapshot.settings.clinicName} />
             <div className="min-w-0">
               <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate">
                 {snapshot.settings.clinicName}

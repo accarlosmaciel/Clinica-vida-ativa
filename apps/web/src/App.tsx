@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
   BarChart3,
   ClipboardList,
   LogOut,
@@ -17,7 +16,7 @@ import { LoginView } from './components/LoginView';
 import { PhysioPanel } from './components/PhysioPanel';
 import { ReceptionPanel } from './components/ReceptionPanel';
 import { TvPanel } from './components/TvPanel';
-import { MobileBottomNav, type NavItem } from './components/ui';
+import { ClinicLogo, MobileBottomNav, type NavItem } from './components/ui';
 import { ROLE_LABELS } from './lib/formatters';
 
 type ActivePanel = 'RECEPCAO' | 'FISIOTERAPEUTA' | 'TV' | 'ADMIN';
@@ -112,21 +111,8 @@ const AppShell: React.FC = () => {
       {/* Top Navbar */}
       <header className="bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Activity className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-bold text-sm sm:text-base text-slate-900 leading-tight truncate">
-                {snapshot.settings.clinicName}
-              </div>
-              <div className="text-[11px] text-slate-500 hidden sm:block">
-                Gestão de Filas & Atendimento
-              </div>
-              <div className="text-[11px] text-slate-500 sm:hidden truncate">
-                {user.name}
-              </div>
-            </div>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <ClinicLogo size="md" title={snapshot.settings.clinicName} />
           </div>
 
           {/* Desktop Navigation */}

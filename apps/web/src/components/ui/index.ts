@@ -1,4 +1,5 @@
 export * from './Badge';
+export * from './ClinicLogo';
 export * from './EmptyState';
 export * from './MobileBottomNav';
 export * from './PanelHeader';
