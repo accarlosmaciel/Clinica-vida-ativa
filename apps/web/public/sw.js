@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vida-ativa-shell-v1';
+const CACHE_NAME = 'vida-ativa-shell-v2';
 const APP_SHELL = ['/', '/index.html', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
@@ -23,14 +23,14 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/ws')) {
+  if (url.pathname.startsWith('/api/') || url.pathname === '/api' || url.pathname.startsWith('/ws')) {
     return;
   }
 
-  // Network-first for navigation, cache-first with background update for static assets
+  // Network-first for navigation so mobile always receives latest UI
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((res) => {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));

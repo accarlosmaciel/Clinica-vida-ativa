@@ -188,7 +188,23 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (tokenRef.current) {
       headers.set('Authorization', `Bearer ${tokenRef.current}`);
     }
-    const res = await fetch(path, { ...init, headers });
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 15000);
+    let res: Response;
+    try {
+      res = await fetch(path, {
+        ...init,
+        headers,
+        signal: init?.signal ?? controller.signal,
+      });
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        throw new Error('Tempo limite ao conectar ao servidor. Verifique sua conexão.');
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timer);
+    }
     if (!res.ok) {
       let msg = `Erro ${res.status}`;
       try {
@@ -205,24 +221,28 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Load cached offline session, snapshot, patients, and outbox on boot
   useEffect(() => {
     (async () => {
-      const [savedSession, savedSnapshot, savedPatients, savedOutbox] = await Promise.all([
-        offlineDb.getSession(),
-        offlineDb.getSnapshot(),
-        offlineDb.getPatients(),
-        offlineDb.getOutbox(),
-      ]);
-      if (savedSession) {
-        setToken(savedSession.token);
-        setUser(savedSession.user);
-      }
-      if (savedSnapshot) {
-        setSnapshot(savedSnapshot);
-      }
-      if (savedPatients.length) {
-        setPatients(savedPatients);
-      }
-      if (savedOutbox.length) {
-        setPendingOutbox(savedOutbox);
+      try {
+        const [savedSession, savedSnapshot, savedPatients, savedOutbox] = await Promise.all([
+          offlineDb.getSession(),
+          offlineDb.getSnapshot(),
+          offlineDb.getPatients(),
+          offlineDb.getOutbox(),
+        ]);
+        if (savedSession) {
+          setToken(savedSession.token);
+          setUser(savedSession.user);
+        }
+        if (savedSnapshot) {
+          setSnapshot(savedSnapshot);
+        }
+        if (savedPatients.length) {
+          setPatients(savedPatients);
+        }
+        if (savedOutbox.length) {
+          setPendingOutbox(savedOutbox);
+        }
+      } catch {
+        // ignore corrupted local storage on boot
       }
     })();
   }, []);
@@ -387,7 +407,11 @@ export const ClinicProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       tokenRef.current = res.token;
       setToken(res.token);
       setUser(res.user);
-      await offlineDb.setSession({ token: res.token, user: res.user });
+      try {
+        await offlineDb.setSession({ token: res.token, user: res.user });
+      } catch {
+        // ignore storage errors on restricted mobile browsers
+      }
       await refreshSnapshot();
       try {
         const pRes = await apiFetch<{ patients: Patient[] }>('/api/patients');

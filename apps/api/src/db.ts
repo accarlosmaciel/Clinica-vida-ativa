@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite as PGliteType } from '@electric-sql/pglite';
 import pg from 'pg';
 import { hashPassword } from './security.js';
 
@@ -68,7 +68,8 @@ export async function createDatabase(options?: {
   }
 
   // Embedded PostgreSQL (PGlite) for zero-setup local dev & tests
-  let pglite: PGlite;
+  const { PGlite } = await import('@electric-sql/pglite');
+  let pglite: PGliteType;
   if (options?.inMemory) {
     pglite = new PGlite();
   } else {
