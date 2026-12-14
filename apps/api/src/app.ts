@@ -48,9 +48,10 @@ export function createAppServer(db: Database) {
   app.use(express.json({ limit: '2mb' }));
 
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: '/ws' });
+  const wss = process.env.VERCEL ? null : new WebSocketServer({ server, path: '/ws' });
 
   function broadcast(msg: WsMessage): void {
+    if (!wss) return;
     const data = JSON.stringify(msg);
     for (const client of wss.clients) {
       if (client.readyState === WebSocket.OPEN) {
@@ -68,7 +69,7 @@ export function createAppServer(db: Database) {
     return snapshot;
   }
 
-  wss.on('connection', async (ws) => {
+  wss?.on('connection', async (ws) => {
     try {
       const snapshot = await getSnapshot(db);
       ws.send(JSON.stringify({ type: 'snapshot', payload: snapshot } satisfies WsMessage));
