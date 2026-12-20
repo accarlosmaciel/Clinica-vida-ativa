@@ -25,10 +25,23 @@ export async function createDatabase(options?: {
   pgliteDir?: string;
   inMemory?: boolean;
 }): Promise<Database> {
-  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL;
+  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL ?? process.env.DIRECT_URL;
 
   if (databaseUrl && !options?.inMemory) {
-    const pool = new pg.Pool({ connectionString: databaseUrl });
+    const parsedUrl = new URL(databaseUrl);
+    parsedUrl.searchParams.delete('pgbouncer');
+    const isLocalHost =
+      parsedUrl.hostname === 'localhost' ||
+      parsedUrl.hostname === '127.0.0.1' ||
+      parsedUrl.hostname === '::1';
+
+    const pool = new pg.Pool({
+      connectionString: parsedUrl.toString(),
+      ssl: isLocalHost ? undefined : { rejectUnauthorized: false },
+      max: process.env.VERCEL ? 3 : 10,
+      idleTimeoutMillis: 10000,
+      connectionTimeoutMillis: 10000,
+    });
     await pool.query('SELECT 1');
 
     const db: Database = {
@@ -62,7 +75,12 @@ export async function createDatabase(options?: {
       },
     };
 
-    await runMigrations(db);
+    const tableCheck = await db.query<{ tbl: string | null }>(
+      "SELECT to_regclass('public.users') AS tbl"
+    );
+    if (!tableCheck.rows[0]?.tbl) {
+      await runMigrations(db);
+    }
     await seedInitialData(db);
     return db;
   }

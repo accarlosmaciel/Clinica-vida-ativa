@@ -1001,12 +1001,23 @@ function createAppServer(db) {
       }
     });
   });
-  app.get("/api/health", (_req, res) => {
-    res.json({
-      ok: true,
-      dialect: db.dialect,
-      serverTime: (/* @__PURE__ */ new Date()).toISOString()
-    });
+  app.get("/api/health", async (_req, res) => {
+    try {
+      await db.query("SELECT 1");
+      res.json({
+        ok: true,
+        dialect: db.dialect,
+        dbConnected: true,
+        serverTime: (/* @__PURE__ */ new Date()).toISOString()
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        dialect: db.dialect,
+        dbConnected: false,
+        error: err instanceof Error ? err.message : "Database connection error"
+      });
+    }
   });
   const loginSchema = import_zod.z.object({
     email: import_zod.z.string().email(),
@@ -1110,6 +1121,72 @@ function createAppServer(db) {
     );
     const saved = await db.query("SELECT * FROM patients WHERE id = $1", [id]);
     res.status(201).json({ patient: mapPatientRow(saved.rows[0]) });
+  });
+  app.patch("/api/patients/:id", requireAuth, requireRole("ADMIN", "RECEPCAO"), async (req, res) => {
+    const parsed = patientSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Dados inv\xE1lidos para atualiza\xE7\xE3o de paciente.", details: parsed.error.flatten() });
+      return;
+    }
+    const existing = await db.query("SELECT * FROM patients WHERE id = $1", [String(req.params.id)]);
+    if (!existing.rows[0]) {
+      res.status(404).json({ error: "Paciente n\xE3o encontrado." });
+      return;
+    }
+    const cur = existing.rows[0];
+    const d = parsed.data;
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    await db.query(
+      `UPDATE patients
+       SET name = $2,
+           cpf = $3,
+           phone = $4,
+           birth_date = $5,
+           default_priority = $6,
+           default_priority_reason = $7,
+           notes = $8,
+           updated_at = $9
+       WHERE id = $1`,
+      [
+        String(req.params.id),
+        d.name ? d.name.trim() : cur.name,
+        d.cpf !== void 0 ? d.cpf : cur.cpf,
+        d.phone !== void 0 ? d.phone : cur.phone,
+        d.birthDate !== void 0 ? d.birthDate : cur.birth_date,
+        d.defaultPriority ?? cur.default_priority,
+        d.defaultPriorityReason !== void 0 ? d.defaultPriorityReason : cur.default_priority_reason,
+        d.notes !== void 0 ? d.notes : cur.notes,
+        now
+      ]
+    );
+    const updated = await db.query("SELECT * FROM patients WHERE id = $1", [String(req.params.id)]);
+    res.json({ patient: mapPatientRow(updated.rows[0]) });
+  });
+  app.get("/api/tickets", requireAuth, async (req, res) => {
+    const status = typeof req.query.status === "string" && req.query.status ? req.query.status : null;
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 100));
+    const params = [];
+    let whereClause = "";
+    if (status) {
+      params.push(status);
+      whereClause = "WHERE t.status = $1";
+    }
+    params.push(limit);
+    const ticketsRes = await db.query(
+      `SELECT t.*,
+         ap.name AS assigned_physio_name,
+         cp.name AS called_by_physio_name,
+         r.name AS room_name
+       FROM tickets t
+       LEFT JOIN users ap ON ap.id = t.assigned_physio_id
+       LEFT JOIN users cp ON cp.id = t.called_by_physio_id
+       LEFT JOIN rooms r ON r.id = t.room_id
+       ${whereClause}
+       ORDER BY t.created_at DESC
+       LIMIT $${params.length}`,
+      params
+    );
+    res.json({ tickets: ticketsRes.rows.map(mapTicketRow) });
   });
   const createTicketSchema = import_zod.z.object({
     id: import_zod.z.string().optional(),
@@ -1420,6 +1497,10 @@ function createAppServer(db) {
     await broadcastSnapshot();
     res.json({ room: mapRoomRow(updated.rows[0]) });
   });
+  app.get("/api/admin/settings", requireAuth, requireRole("ADMIN"), async (_req, res) => {
+    const settings = await getSettings(db);
+    res.json({ settings });
+  });
   app.patch("/api/admin/settings", requireAuth, requireRole("ADMIN"), async (req, res) => {
     const schema = import_zod.z.object({
       clinicName: import_zod.z.string().min(2).optional(),
@@ -1520,9 +1601,18 @@ var import_node_fs2 = __toESM(require("node:fs"), 1);
 var import_node_path2 = __toESM(require("node:path"), 1);
 var import_pg = __toESM(require("pg"), 1);
 async function createDatabase(options) {
-  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL;
+  const databaseUrl = options?.databaseUrl ?? process.env.DATABASE_URL ?? process.env.DIRECT_URL;
   if (databaseUrl && !options?.inMemory) {
-    const pool = new import_pg.default.Pool({ connectionString: databaseUrl });
+    const parsedUrl = new URL(databaseUrl);
+    parsedUrl.searchParams.delete("pgbouncer");
+    const isLocalHost = parsedUrl.hostname === "localhost" || parsedUrl.hostname === "127.0.0.1" || parsedUrl.hostname === "::1";
+    const pool = new import_pg.default.Pool({
+      connectionString: parsedUrl.toString(),
+      ssl: isLocalHost ? void 0 : { rejectUnauthorized: false },
+      max: process.env.VERCEL ? 3 : 10,
+      idleTimeoutMillis: 1e4,
+      connectionTimeoutMillis: 1e4
+    });
     await pool.query("SELECT 1");
     const db2 = {
       dialect: "postgres",
@@ -1554,7 +1644,12 @@ async function createDatabase(options) {
         await pool.end();
       }
     };
-    await runMigrations(db2);
+    const tableCheck = await db2.query(
+      "SELECT to_regclass('public.users') AS tbl"
+    );
+    if (!tableCheck.rows[0]?.tbl) {
+      await runMigrations(db2);
+    }
     await seedInitialData(db2);
     return db2;
   }

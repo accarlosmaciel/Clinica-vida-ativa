@@ -197,3 +197,43 @@ test('offline sync batch handles idempotency and concurrent call conflicts', asy
     await ctx.teardown();
   }
 });
+
+test('supports patient update, ticket listing, admin settings read, and health db check', async () => {
+  const ctx = await setupTestServer();
+  try {
+    const adminToken = await ctx.login('admin@vidaativa.com', 'admin123');
+    const recepToken = await ctx.login('recepcao@vidaativa.com', 'recepcao123');
+
+    const healthRes = await fetch(`${ctx.baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200);
+    const health = (await healthRes.json()) as { ok: boolean; dbConnected: boolean };
+    assert.equal(health.ok, true);
+    assert.equal(health.dbConnected, true);
+
+    const patchPat = await fetch(`${ctx.baseUrl}/api/patients/pat-1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${recepToken}` },
+      body: JSON.stringify({ phone: '(11) 90000-1111' }),
+    });
+    assert.equal(patchPat.status, 200);
+    const patData = (await patchPat.json()) as { patient: { phone: string | null } };
+    assert.equal(patData.patient.phone, '(11) 90000-1111');
+
+    const ticketsRes = await fetch(`${ctx.baseUrl}/api/tickets?status=AGUARDANDO`, {
+      headers: { Authorization: `Bearer ${recepToken}` },
+    });
+    assert.equal(ticketsRes.status, 200);
+    const ticketsData = (await ticketsRes.json()) as { tickets: Array<{ status: string }> };
+    assert.ok(ticketsData.tickets.length >= 1);
+    assert.ok(ticketsData.tickets.every((t) => t.status === 'AGUARDANDO'));
+
+    const settingsRes = await fetch(`${ctx.baseUrl}/api/admin/settings`, {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(settingsRes.status, 200);
+    const settingsData = (await settingsRes.json()) as { settings: { clinicName: string } };
+    assert.equal(settingsData.settings.clinicName, 'Clínica Vida Ativa');
+  } finally {
+    await ctx.teardown();
+  }
+});
