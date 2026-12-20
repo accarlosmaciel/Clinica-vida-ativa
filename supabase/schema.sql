@@ -223,3 +223,18 @@ ON CONFLICT (counter_key) DO NOTHING;
 INSERT INTO public.ticket_events (id, ticket_id, ticket_code, action, actor_user_id, actor_name, details, created_at) VALUES
   ('evt-seed-1', 'tkt-seed-1', 'N-001', 'CREATED', 'usr-recepcao', 'Juliana Recepção', 'Senha inicial de demonstração', NOW() - INTERVAL '18 minutes')
 ON CONFLICT (id) DO NOTHING;
+
+-- ============================================================================
+-- Segurança Supabase (Row Level Security)
+-- Bloqueia leitura/escrita pública direta via PostgREST (sb_publishable_*),
+-- mantendo acesso completo pelo back-end Node/Express via DATABASE_URL.
+-- ============================================================================
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.rooms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.patients ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.queue_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.ticket_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.processed_mutations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.daily_counters ENABLE ROW LEVEL SECURITY;
+
